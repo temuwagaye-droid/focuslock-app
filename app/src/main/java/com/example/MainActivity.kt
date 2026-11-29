@@ -10,7 +10,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,10 +60,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.data.local.AppDatabase
 import com.example.data.repository.FocusRepository
 import com.example.notifications.NotificationHelper
@@ -96,6 +100,8 @@ object AppRoutes {
     const val FOCUS_SESSION = "focus_session"
     const val COFFEE_BREAK = "coffee_break"
     const val BEDTIME_LOCK = "bedtime_lock"
+    const val SETTINGS_DETAIL = "settings_detail/{section}"
+    fun settingsDetail(section: String) = "settings_detail/$section"
 }
 
 enum class DashboardTab(val route: String) {
@@ -432,11 +438,44 @@ class MainActivity : ComponentActivity() {
                         composable(AppRoutes.SETTINGS) {
                             SettingsScreen(
                                 viewModel = viewModel,
+                                onNavigateToSection = { section ->
+                                    navController.navigate(AppRoutes.settingsDetail(section)) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onOpenAdminDashboard = {
                                     navController.navigate(AppRoutes.ADMIN_DASHBOARD) {
                                         launchSingleTop = true
                                     }
                                 }
+                            )
+                        }
+
+                        composable(
+                            route = AppRoutes.SETTINGS_DETAIL,
+                            arguments = listOf(navArgument("section") { type = NavType.StringType }),
+                            enterTransition = {
+                                slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(220)) +
+                                    fadeIn(animationSpec = tween(200))
+                            },
+                            exitTransition = {
+                                slideOutHorizontally(targetOffsetX = { -it / 4 }, animationSpec = tween(180)) +
+                                    fadeOut(animationSpec = tween(160))
+                            },
+                            popEnterTransition = {
+                                slideInHorizontally(initialOffsetX = { -it / 4 }, animationSpec = tween(200)) +
+                                    fadeIn(animationSpec = tween(180))
+                            },
+                            popExitTransition = {
+                                slideOutHorizontally(targetOffsetX = { it / 3 }, animationSpec = tween(200)) +
+                                    fadeOut(animationSpec = tween(160))
+                            }
+                        ) { backStackEntry ->
+                            val section = backStackEntry.arguments?.getString("section") ?: "privacy"
+                            com.example.ui.screens.SettingsDetailScreen(
+                                section = section,
+                                viewModel = viewModel,
+                                onBack = { navController.popBackStack() }
                             )
                         }
 

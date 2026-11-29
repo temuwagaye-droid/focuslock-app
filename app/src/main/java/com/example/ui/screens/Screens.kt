@@ -4744,6 +4744,7 @@ fun exportStatsToPdf(
 @Composable
 fun SettingsScreen(
     viewModel: FocusViewModel,
+    onNavigateToSection: (String) -> Unit = {},
     onOpenAdminDashboard: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -4764,9 +4765,6 @@ fun SettingsScreen(
     val parentalPin by viewModel.parentalPin.collectAsState()
     val reminderInterval by viewModel.reminderInterval.collectAsState()
     val isPrivateTrackingEnabled by viewModel.isPrivateTrackingEnabled.collectAsState()
-
-    var showPartnerDialog by remember { mutableStateOf(false) }
-    var showPinDialog by remember { mutableStateOf(false) }
 
     var accessibilityEnabled by remember {
         mutableStateOf(isAccessibilityServiceEnabled(context) || serviceConnected)
@@ -5167,220 +5165,7 @@ fun SettingsScreen(
                 }
             }
 
-            // 2. Quick Focus Powers (2x2 Glassmorphic Symmetrical Grid with Specular Reflections)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SettingsQuickPowerTile(
-                        icon = if (accessibilityEnabled) Icons.Default.CheckCircle else Icons.Default.Security,
-                        title = "Focus Shield",
-                        subtitle = if (accessibilityEnabled) "Blocker active" else "Tap to enable",
-                        statusText = if (accessibilityEnabled) "ON" else "OFF",
-                        isActive = accessibilityEnabled,
-                        activeColor = Color(0xFF10B981),
-                        onClick = { com.example.security.AccessibilityHelper.openAccessibilitySettings(context) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("accessibility_service_card")
-                    )
-                    SettingsQuickPowerTile(
-                        icon = Icons.Default.NotificationsOff,
-                        title = "Auto DND",
-                        subtitle = if (isDndEnabled) "Alerts silenced" else "Alerts allowed",
-                        statusText = if (isDndEnabled) "ON" else "OFF",
-                        isActive = isDndEnabled,
-                        activeColor = Color(0xFF8B5CF6),
-                        onClick = { viewModel.setDndEnabled(!isDndEnabled) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("dnd_switch")
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SettingsQuickPowerTile(
-                        icon = Icons.Default.Star,
-                        title = "Pro Tier",
-                        subtitle = if (isProTierEnabled) "All modes open" else "Standard tier",
-                        statusText = if (isProTierEnabled) "PRO" else "FREE",
-                        isActive = isProTierEnabled,
-                        activeColor = Color(0xFFA855F7),
-                        onClick = { viewModel.setProTierEnabled(!isProTierEnabled) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("pro_tier_switch")
-                    )
-                    SettingsQuickPowerTile(
-                        icon = Icons.Default.CloudSync,
-                        title = "Cloud Sync",
-                        subtitle = if (isCloudSyncEnabled) "Stats synced" else "Local only",
-                        statusText = if (isCloudSyncEnabled) "SYNC" else "OFF",
-                        isActive = isCloudSyncEnabled,
-                        activeColor = Color(0xFF38BDF8),
-                        onClick = { viewModel.setCloudSyncEnabled(!isCloudSyncEnabled) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("cloud_sync_switch")
-                    )
-                }
-            }
-
-            // 3. Glassmorphic Focus Automation & Break Cadence Card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(glassSurfaceColor)
-                    .background(glassReflectionBrush)
-                    .border(1.dp, glassBorderBrush, RoundedCornerShape(22.dp))
-                    .padding(16.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // Daily Focus Schedule
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF7C3AED).copy(alpha = 0.25f))
-                                        .border(0.8.dp, Color(0xFFA78BFA).copy(alpha = 0.4f), CircleShape)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Timer,
-                                        contentDescription = null,
-                                        tint = Color(0xFFDDD6FE),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = "Daily Focus Schedule",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        text = if (isScheduleEnabled) "${formatHour(startHour)} → ${formatHour(endHour)}" else "Automated daily focus window",
-                                        fontSize = 11.sp,
-                                        color = if (isScheduleEnabled) Color(0xFFC4B5FD) else Color(0xFF94A3B8),
-                                        fontWeight = if (isScheduleEnabled) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                }
-                            }
-                            AppSwitch(
-                                checked = isScheduleEnabled,
-                                onCheckedChange = { viewModel.toggleSchedule(it) },
-                                modifier = Modifier.testTag("schedule_switch")
-                            )
-                        }
-
-                        AnimatedVisibility(visible = isScheduleEnabled) {
-                            Column(modifier = Modifier.padding(top = 10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Start", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(42.dp))
-                                    Slider(
-                                        value = startHour.toFloat(),
-                                        onValueChange = { viewModel.saveScheduleHours(it.toInt(), endHour) },
-                                        valueRange = 0f..23f,
-                                        steps = 22,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = Color(0xFFA78BFA),
-                                            activeTrackColor = Color(0xFF8B5CF6),
-                                            inactiveTrackColor = Color.White.copy(alpha = 0.12f)
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("End", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(42.dp))
-                                    Slider(
-                                        value = endHour.toFloat(),
-                                        onValueChange = { viewModel.saveScheduleHours(startHour, it.toInt()) },
-                                        valueRange = 0f..23f,
-                                        steps = 22,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = Color(0xFFA78BFA),
-                                            activeTrackColor = Color(0xFF8B5CF6),
-                                            inactiveTrackColor = Color.White.copy(alpha = 0.12f)
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-
-                    // Break Reminder Cadence (1-tap Frosted Glass Pills)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Break Reminder Cadence",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color.White
-                            )
-                            Text(
-                                text = if (reminderInterval == "0" || reminderInterval.isBlank()) "Off" else "Every ${reminderInterval}m",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFFA78BFA)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            listOf("0" to "Off", "15" to "15m", "25" to "25m", "45" to "45m", "60" to "60m").forEach { (value, label) ->
-                                val isSelected = reminderInterval == value || (value == "0" && reminderInterval.isBlank())
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (isSelected) Color(0xFF7C3AED).copy(alpha = 0.75f)
-                                            else Color.White.copy(alpha = 0.06f)
-                                        )
-                                        .border(
-                                            width = 0.8.dp,
-                                            color = if (isSelected) Color(0xFFC4B5FD).copy(alpha = 0.7f) else Color.White.copy(alpha = 0.08f),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .clickable { viewModel.setReminderInterval(value) }
-                                        .padding(vertical = 8.dp)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = if (isSelected) Color.White else Color(0xFFCBD5E1)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. X-Style Glassmorphic Grouped Accountability & Safety Card
+            // 2. Focus Protection & Powers (Every entire row clickable -> dedicated page)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -5390,144 +5175,122 @@ fun SettingsScreen(
                     .border(1.dp, glassBorderBrush, RoundedCornerShape(22.dp))
             ) {
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    // Row 1: Accountability Partner
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showPartnerDialog = true }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF2563EB).copy(alpha = 0.24f))
-                                    .border(0.8.dp, Color(0xFF60A5FA).copy(alpha = 0.4f), CircleShape)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Handshake,
-                                    contentDescription = null,
-                                    tint = Color(0xFF93C5FD),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Accountability Partner", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
-                                Text(
-                                    text = if (partnerEmail.isNotBlank()) "$partnerEmail${if (isPartnerNotificationsEnabled) " • Alerts On" else ""}" else "Tap to link a focus partner",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF94A3B8),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    SettingsNavigationRow(
+                        icon = if (accessibilityEnabled) Icons.Default.CheckCircle else Icons.Default.Security,
+                        iconColor = if (accessibilityEnabled) Color(0xFF10B981) else Color(0xFF8B5CF6),
+                        title = "Focus Shield",
+                        subtitle = if (accessibilityEnabled) "Real-time app blocker active" else "Tap to enable Accessibility Shield",
+                        statusBadge = if (accessibilityEnabled) "ON" else "SETUP",
+                        statusColor = if (accessibilityEnabled) Color(0xFF34D399) else Color(0xFFF87171),
+                        onClick = { onNavigateToSection("shield") },
+                        modifier = Modifier.testTag("accessibility_service_card")
+                    )
 
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = Color.White.copy(alpha = 0.08f)
                     )
 
-                    // Row 2: Parental Lock PIN
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showPinDialog = true }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF7C3AED).copy(alpha = 0.24f))
-                                    .border(0.8.dp, Color(0xFFA78BFA).copy(alpha = 0.4f), CircleShape)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Pin,
-                                    contentDescription = null,
-                                    tint = Color(0xFFDDD6FE),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Parental Lock PIN", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
-                                Text(
-                                    text = if (parentalPin.isNotBlank()) "Protected (4-digit PIN active)" else "Off • Tap to set protection PIN",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF94A3B8)
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    val activePowersCount = listOf(isDndEnabled, isProTierEnabled, isCloudSyncEnabled).count { it }
+                    SettingsNavigationRow(
+                        icon = Icons.Default.Star,
+                        iconColor = Color(0xFFA855F7),
+                        title = "Focus Powers & Sync",
+                        subtitle = "Auto DND, Pro Tier & Supabase Cloud Sync",
+                        statusBadge = "$activePowersCount/3 ON",
+                        statusColor = Color(0xFFC4B5FD),
+                        onClick = { onNavigateToSection("powers") }
+                    )
+                }
+            }
+
+            // 3. Schedule & Break Cadence (Every entire row clickable -> dedicated page)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(glassSurfaceColor)
+                    .background(glassReflectionBrush)
+                    .border(1.dp, glassBorderBrush, RoundedCornerShape(22.dp))
+            ) {
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    SettingsNavigationRow(
+                        icon = Icons.Default.Timer,
+                        iconColor = Color(0xFF8B5CF6),
+                        title = "Daily Focus Schedule",
+                        subtitle = if (isScheduleEnabled) "${formatHour(startHour)} → ${formatHour(endHour)}" else "Automated daily focus window",
+                        statusBadge = if (isScheduleEnabled) "ON" else "OFF",
+                        statusColor = if (isScheduleEnabled) Color(0xFF34D399) else Color(0xFF94A3B8),
+                        onClick = { onNavigateToSection("schedule") }
+                    )
 
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         color = Color.White.copy(alpha = 0.08f)
                     )
 
-                    // Row 3: Offline Privacy Mode
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981).copy(alpha = 0.22f))
-                                    .border(0.8.dp, Color(0xFF34D399).copy(alpha = 0.4f), CircleShape)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = null,
-                                    tint = Color(0xFF6EE7B7),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Offline Privacy Mode", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
-                                Text(
-                                    text = "100% on-device focus telemetry",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF94A3B8)
-                                )
-                            }
-                        }
-                        AppSwitch(
-                            checked = isPrivateTrackingEnabled,
-                            onCheckedChange = { viewModel.setPrivateTrackingEnabled(it) },
-                            modifier = Modifier.testTag("private_tracking_switch")
-                        )
-                    }
+                    val cadenceText = if (reminderInterval == "0" || reminderInterval.isBlank()) "Off" else "${reminderInterval}m"
+                    SettingsNavigationRow(
+                        icon = Icons.Default.NotificationsOff,
+                        iconColor = Color(0xFF38BDF8),
+                        title = "Break Reminder Cadence",
+                        subtitle = "Configure interval reminders during long sessions",
+                        statusBadge = cadenceText.uppercase(),
+                        statusColor = Color(0xFF93C5FD),
+                        onClick = { onNavigateToSection("reminders") }
+                    )
+                }
+            }
+
+            // 4. Safety, Accountability & Privacy (Every entire row clickable -> dedicated page)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(glassSurfaceColor)
+                    .background(glassReflectionBrush)
+                    .border(1.dp, glassBorderBrush, RoundedCornerShape(22.dp))
+            ) {
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    SettingsNavigationRow(
+                        icon = Icons.Default.Handshake,
+                        iconColor = Color(0xFF3B82F6),
+                        title = "Accountability Partner",
+                        subtitle = if (partnerEmail.isNotBlank()) "$partnerEmail${if (isPartnerNotificationsEnabled) " • Alerts On" else ""}" else "Link a partner for early-quit alerts",
+                        statusBadge = if (partnerEmail.isNotBlank()) "LINKED" else null,
+                        statusColor = Color(0xFF93C5FD),
+                        onClick = { onNavigateToSection("partner") }
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = Color.White.copy(alpha = 0.08f)
+                    )
+
+                    SettingsNavigationRow(
+                        icon = Icons.Default.Pin,
+                        iconColor = Color(0xFF7C3AED),
+                        title = "Parental Lock PIN",
+                        subtitle = if (parentalPin.isNotBlank()) "4-digit protection PIN active" else "Protect blocklists & reader settings",
+                        statusBadge = if (parentalPin.isNotBlank()) "LOCKED" else "OFF",
+                        statusColor = if (parentalPin.isNotBlank()) Color(0xFFC4B5FD) else Color(0xFF94A3B8),
+                        onClick = { onNavigateToSection("pin") }
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = Color.White.copy(alpha = 0.08f)
+                    )
+
+                    SettingsNavigationRow(
+                        icon = Icons.Default.Lock,
+                        iconColor = Color(0xFF10B981),
+                        title = "Offline Privacy & About",
+                        subtitle = if (isPrivateTrackingEnabled) "100% on-device telemetry active" else "Privacy controls & app info",
+                        statusBadge = if (isPrivateTrackingEnabled) "PRIVATE" else null,
+                        statusColor = Color(0xFF34D399),
+                        onClick = { onNavigateToSection("privacy") }
+                    )
                 }
             }
 
@@ -5553,204 +5316,110 @@ fun SettingsScreen(
             }
         }
     }
-
-    // Modal Dialog: Accountability Partner
-    if (showPartnerDialog) {
-        var draftEmail by remember(partnerEmail) { mutableStateOf(partnerEmail) }
-        var draftNotify by remember(isPartnerNotificationsEnabled) { mutableStateOf(isPartnerNotificationsEnabled) }
-        AlertDialog(
-            onDismissRequest = { showPartnerDialog = false },
-            title = {
-                Text("Accountability Partner", fontWeight = FontWeight.Black, fontSize = 16.sp)
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = draftEmail,
-                        onValueChange = { draftEmail = it },
-                        label = { Text("Partner Email", fontSize = 11.sp) },
-                        placeholder = { Text("friend@example.com", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("partner_email_field"),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Notify partner on early quit", fontSize = 12.sp)
-                        AppSwitch(
-                            checked = draftNotify,
-                            onCheckedChange = { draftNotify = it },
-                            modifier = Modifier.testTag("partner_notifications_switch")
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.setPartnerEmail(draftEmail.trim())
-                        viewModel.setPartnerNotificationsEnabled(draftNotify)
-                        showPartnerDialog = false
-                    },
-                    colors = appBlackButtonColors(),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text("SAVE", color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPartnerDialog = false }) {
-                    Text("CANCEL", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                }
-            }
-        )
-    }
-
-    // Modal Dialog: Parental Lock PIN
-    if (showPinDialog) {
-        var draftPin by remember(parentalPin) { mutableStateOf(parentalPin) }
-        AlertDialog(
-            onDismissRequest = { showPinDialog = false },
-            title = {
-                Text("Parental Lock PIN", fontWeight = FontWeight.Black, fontSize = 16.sp)
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Protect focus settings and blocklists with a 4-digit PIN. Leave blank to disable.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    OutlinedTextField(
-                        value = draftPin,
-                        onValueChange = { if (it.length <= 4) draftPin = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("4-Digit PIN", fontSize = 11.sp) },
-                        placeholder = { Text("e.g. 1234", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("parental_pin_field"),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.setParentalPin(draftPin)
-                        showPinDialog = false
-                    },
-                    colors = appBlackButtonColors(),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text("SAVE", color = Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPinDialog = false }) {
-                    Text("CANCEL", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                }
-            }
-        )
-    }
 }
 
 @Composable
-private fun SettingsQuickPowerTile(
+private fun SettingsNavigationRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: Color,
     title: String,
     subtitle: String,
-    statusText: String,
-    isActive: Boolean,
-    activeColor: Color,
+    statusBadge: String? = null,
+    statusColor: Color = Color(0xFF94A3B8),
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tileShape = RoundedCornerShape(20.dp)
-    val bgColor = if (isActive) activeColor.copy(alpha = 0.16f) else Color(0xFF10162B).copy(alpha = 0.58f)
-    val borderBrush = Brush.linearGradient(
-        colors = if (isActive) {
-            listOf(activeColor.copy(alpha = 0.65f), Color.White.copy(alpha = 0.20f), activeColor.copy(alpha = 0.15f))
-        } else {
-            listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.04f))
-        }
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.985f else 1f,
+        animationSpec = tween(90),
+        label = "settings_row_press_scale"
     )
 
-    Box(
+    Row(
         modifier = modifier
-            .height(94.dp)
-            .clip(tileShape)
-            .background(bgColor)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)
-                )
-            )
-            .border(1.dp, borderBrush, tileShape)
-            .clickable { onClick() }
-            .padding(14.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(if (isActive) activeColor else Color.White.copy(alpha = 0.10f))
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isActive) Color.White else Color(0xFF94A3B8),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (isActive) activeColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = statusText,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (isActive) Color.White else Color(0xFF94A3B8)
-                    )
-                }
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
-
-            Column {
+            .background(if (isPressed) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(color = Color.White),
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(iconColor.copy(alpha = 0.22f))
+                    .border(0.8.dp, iconColor.copy(alpha = 0.45f), CircleShape)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 10.sp,
-                    color = if (isActive) Color(0xFFE2E8F0) else Color(0xFF94A3B8),
+                    fontSize = 11.sp,
+                    color = Color(0xFF94A3B8),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (!statusBadge.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(statusColor.copy(alpha = 0.16f))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = statusBadge,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        color = statusColor
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = "Open $title",
+                tint = Color(0xFF94A3B8),
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
